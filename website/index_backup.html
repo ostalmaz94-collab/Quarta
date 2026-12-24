@@ -1,0 +1,270 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QUARTA — Гид твоего квартала</title>
+
+  <link href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css" rel="stylesheet">
+  <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #080d19;
+      color: #eafaff;
+      font-family: Arial, sans-serif;
+    }
+
+    header {
+      height: 76px;
+      display: flex;
+      align-items: center;
+      padding: 0 22px;
+      gap: 14px;
+      background: #0b1222;
+      border-bottom: 1px solid #123e58;
+      box-shadow: 0 0 20px #00cfff22;
+      position: relative;
+      z-index: 2;
+    }
+
+    .logo {
+      color: #43dcff;
+      font-size: 27px;
+      font-weight: 800;
+      letter-spacing: 3px;
+      text-shadow: 0 0 12px #00cfff;
+    }
+
+    .slogan {
+      color: #9ab5c8;
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    #map {
+      width: 100%;
+      height: calc(100vh - 76px);
+    }
+
+    .maplibregl-popup-content {
+      background: #101d30;
+      color: white;
+      border: 1px solid #36dfff;
+      border-radius: 10px;
+      box-shadow: 0 0 18px #00cfff55;
+    }
+
+    .maplibregl-popup-tip {
+      border-top-color: #101d30 !important;
+    }
+
+    .shop-title {
+      font-size: 15px;
+      font-weight: bold;
+      color: #a8f36b;
+    }
+
+    .shop-info {
+      font-size: 12px;
+      margin-top: 5px;
+      color: #c2d4e5;
+    }
+
+    .legend {
+      position: absolute;
+      z-index: 2;
+      bottom: 24px;
+      left: 18px;
+      padding: 12px 16px;
+      background: #0b1425ee;
+      border: 1px solid #24536c;
+      border-radius: 10px;
+      font-size: 12px;
+      line-height: 2;
+    }
+
+    .green { color: #a8f36b; }
+    .blue { color: #42dfff; }
+    .gray { color: #aab8c8; }
+
+    @media (max-width: 600px) {
+      header { height: 65px; padding: 0 15px; }
+      .logo { font-size: 23px; }
+      #map { height: calc(100vh - 65px); }
+      .legend { bottom: 15px; left: 10px; }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <div>
+    <div class="logo">QUARTA</div>
+    <div class="slogan">Гид твоего квартала</div>
+  </div>
+</header>
+
+<div id="map"></div>
+
+<div class="legend">
+  <div class="green">● Магазины</div>
+  <div class="blue">━ Дороги</div>
+  <div class="gray">■ Здания</div>
+</div>
+
+<script>
+  const map = new maplibregl.Map({
+    container: 'map',
+    center: [74.59, 42.87],
+    zoom: 16,
+    style: {
+      version: 8,
+      sources: {
+        osm: {
+          type: 'raster',
+          tiles: [
+            'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+          ],
+          tileSize: 256,
+          attribution: '© OpenStreetMap contributors'
+        }
+      },
+      layers: [{
+        id: 'osm',
+        type: 'raster',
+        source: 'osm'
+      }]
+    }
+  });
+
+  map.addControl(new maplibregl.NavigationControl(), 'top-right');
+
+  async function loadLayer(name, file) {
+    const response = await fetch('../data/geojson/' + file);
+    if (!response.ok) {
+      throw new Error('Не удалось загрузить ' + file);
+    }
+    const data = await response.json();
+
+    map.addSource(name, {
+      type: 'geojson',
+      data: data
+    });
+
+    return data;
+  }
+
+  map.on('load', async () => {
+    try {
+      const boundary = await loadLayer('boundary', 'boundary.geojson');
+      await loadLayer('buildings', 'buildings.geojson');
+      await loadLayer('roads', 'roads.geojson');
+      await loadLayer('shops', 'shops.geojson');
+
+      map.addLayer({
+        id: 'buildings-fill',
+        type: 'fill',
+        source: 'buildings',
+        paint: {
+          'fill-color': '#637c8b',
+          'fill-opacity': 0.75
+        }
+      });
+
+      map.addLayer({
+        id: 'buildings-outline',
+        type: 'line',
+        source: 'buildings',
+        paint: {
+          'line-color': '#a8c2d2',
+          'line-width': 1
+        }
+      });
+
+      map.addLayer({
+        id: 'roads-lines',
+        type: 'line',
+        source: 'roads',
+        paint: {
+          'line-color': '#37dfff',
+          'line-width': 2,
+          'line-opacity': 0.9
+        }
+      });
+
+      map.addLayer({
+        id: 'shops-points',
+        type: 'circle',
+        source: 'shops',
+        paint: {
+          'circle-radius': 6,
+          'circle-color': '#a8f36b',
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': 1.5
+        }
+      });
+
+      map.addLayer({
+        id: 'boundary-line',
+        type: 'line',
+        source: 'boundary',
+        paint: {
+          'line-color': '#36dfff',
+          'line-width': 3
+        }
+      });
+
+      map.on('click', 'shops-points', (e) => {
+        const properties = e.features[0].properties || {};
+        const title = properties.name || 'Магазин';
+        const description = properties.shop || 'Магазин на карте';
+
+        new maplibregl.Popup()
+          .setLngLat(e.lngLat)
+          .setHTML(
+            '<div class="shop-title">' + title + '</div>' +
+            '<div class="shop-info">' + description + '</div>'
+          )
+          .addTo(map);
+      });
+
+      map.on('mouseenter', 'shops-points', () => {
+        map.getCanvas().style.cursor = 'pointer';
+      });
+
+      map.on('mouseleave', 'shops-points', () => {
+        map.getCanvas().style.cursor = '';
+      });
+
+      const coords = boundary.features[0].geometry.coordinates;
+      const bounds = new maplibregl.LngLatBounds();
+
+      function addCoords(ring) {
+        ring.forEach(coord => bounds.extend(coord));
+      }
+
+      if (boundary.features[0].geometry.type === 'Polygon') {
+        boundary.features[0].geometry.coordinates.forEach(addCoords);
+      } else if (boundary.features[0].geometry.type === 'MultiPolygon') {
+        boundary.features[0].geometry.coordinates.forEach(
+          polygon => polygon.forEach(addCoords)
+        );
+      }
+
+      map.fitBounds(bounds, { padding: 55, maxZoom: 18 });
+
+    } catch (error) {
+      console.error(error);
+      alert('Ошибка загрузки данных. Проверь GeoJSON и консоль браузера.');
+    }
+  });
+</script>
+
+</body>
+</html>

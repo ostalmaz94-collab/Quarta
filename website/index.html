@@ -1,0 +1,559 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QUARTA — Гид твоего квартала</title>
+
+  <link href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css" rel="stylesheet">
+  <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
+
+  <style>
+    @font-face {
+      font-family: 'Blender Pro';
+      src: url('fonts/BlenderPro-Book.ttf') format('truetype');
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Blender Pro', sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: #080d19;
+      color: #eafaff;
+      font-family: 'Blender Pro', sans-serif;
+    }
+
+    header {
+      height: 76px;
+      display: flex;
+      align-items: center;
+      padding: 0 22px;
+      gap: 14px;
+      background: #0b1222;
+      border-bottom: 1px solid #123e58;
+      box-shadow: 0 0 20px #00cfff22;
+      position: relative;
+      z-index: 2;
+    }
+
+    .logo {
+      color: #43dcff;
+      font-size: 27px;
+      font-weight: 800;
+      letter-spacing: 3px;
+      text-shadow: 0 0 12px #00cfff;
+    }
+
+    .slogan {
+      color: #9ab5c8;
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    #map {
+      width: 100%;
+      height: calc(100vh - 76px);
+    }
+
+    .maplibregl-popup-content {
+      background: #101d30;
+      color: white;
+      border: 1px solid #36dfff;
+      border-radius: 10px;
+      box-shadow: 0 0 18px #00cfff55;
+    }
+
+    .maplibregl-popup-tip {
+      border-top-color: #101d30 !important;
+    }
+
+    .shop-title {
+      font-size: 15px;
+      font-weight: bold;
+      color: #a8f36b;
+    }
+
+    .shop-info {
+      font-size: 12px;
+      margin-top: 5px;
+      color: #c2d4e5;
+    }
+
+    .legend {
+      position: absolute;
+      z-index: 2;
+      bottom: 24px;
+      left: 18px;
+      padding: 12px 16px;
+      background: #0b1425ee;
+      border: 1px solid #24536c;
+      border-radius: 10px;
+      font-size: 12px;
+      line-height: 2;
+    }
+
+    .green { color: #a8f36b; }
+    .blue { color: #42dfff; }
+    .gray { color: #aab8c8; }
+
+    @media (max-width: 600px) {
+      header { height: 65px; padding: 0 15px; }
+      .logo { font-size: 23px; }
+      #map { height: calc(100vh - 65px); }
+      .legend { bottom: 15px; left: 10px; }
+    }
+
+   .layers-panel {
+  position: absolute;
+  top: 105px;
+  left: 18px;
+  z-index: 5;
+  padding: 14px;
+  background: #0b1425ee;
+  border: 1px solid #24536c;
+  border-radius: 10px;
+  color: #eafaff;
+  font-size: 14px;
+  box-shadow: 0 0 15px #00cfff22;
+}
+
+.layers-title {
+  color: #43dcff;
+  margin-bottom: 12px;
+  letter-spacing: 2px;
+  font-size: 13px;
+}
+
+.layers-panel label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+  cursor: pointer;
+}
+
+.layers-panel input {
+  accent-color: #00cfff;
+  width: 16px;
+  height: 16px;
+}
+  
+#quarta-compass {
+  position: absolute;
+ right: 340px;
+  top: 124px;
+  z-index: 5;
+  width: 76px;
+  height: 76px;
+  border: 2px solid #36dfff;
+  border-radius: 18px;
+  background: #0b1425ee;
+  box-shadow: 0 0 12px #00cfff88,
+              inset 0 0 12px #00cfff22;
+  cursor: pointer;
+  color: #43dcff;
+}
+
+.compass-n {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 16px;
+  font-weight: bold;
+  color: #ff3cf7;
+  text-shadow: 0 0 8px #ff3cf7;
+}
+
+.compass-needle {
+  font-size: 29px;
+  color: #43dcff;
+  text-shadow: 0 0 12px #00cfff;
+}
+
+.compass-center {
+  font-size: 12px;
+  color: #ff3cf7;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div>
+    <div class="logo">QUARTA</div>
+    <div class="slogan">Гид твоего квартала</div>
+  </div>
+</header>
+
+<div id="map"></div>
+<!-- Киберпанк-компас -->
+<button id="quarta-compass" title="Вернуть карту на север">
+  <div class="compass-n">N</div>
+  <div class="compass-needle">▲</div>
+  <div class="compass-center">✦</div>
+</button>
+<!-- Панель слоёв -->
+<div class="layers-panel">
+  <div class="layers-title">⚙ СЛОИ КАРТЫ</div>
+
+  <label>
+    <input type="checkbox" id="toggle-houses" checked>
+    <span>🔢 Номера домов</span>
+  </label>
+
+  <label>
+    <input type="checkbox" id="toggle-streets" checked>
+    <span>📍 Названия улиц</span>
+  </label>
+
+  <label>
+  <input type="checkbox" id="toggle-shops" checked>
+  <span>🟢 Магазины</span>
+</label>
+</div>
+<script>
+  const map = new maplibregl.Map({
+    container: 'map',
+    center: [74.59, 42.87],
+    zoom: 16,
+  style: {
+  version: 8,
+  glyphs: 'fonts/{fontstack}/{range}.pbf',
+  sources: {},
+  layers: [{
+    id: 'background',
+    type: 'background',
+    paint: {
+      'background-color': '#080d19'
+    }
+  }]
+}
+  });
+
+  map.addControl(new maplibregl.NavigationControl(), 'top-right');
+  // Включаем вращение карты
+map.dragRotate.enable();
+map.touchZoomRotate.enableRotation();
+  // Работа компаса Quarta
+const compass = document.getElementById('quarta-compass');
+
+function updateCompass() {
+  compass.style.transform =
+    `rotate(${-map.getBearing()}deg)`;
+}
+
+map.on('rotate', updateCompass);
+
+compass.addEventListener('click', () => {
+  map.easeTo({
+    bearing: 0,
+    duration: 500
+  });
+});
+
+updateCompass();
+
+  async function loadLayer(name, file) {
+    const response = await fetch('../data/geojson/' + file);
+    if (!response.ok) {
+      throw new Error('Не удалось загрузить ' + file);
+    }
+    const data = await response.json();
+
+    map.addSource(name, {
+      type: 'geojson',
+      data: data
+    });
+
+    return data;
+  }
+
+  map.on('load', async () => {
+    try {
+      const boundary = await loadLayer('boundary', 'boundary.geojson');
+      await loadLayer('buildings', 'buildings.geojson');
+      await loadLayer('roads', 'roads.geojson');
+      await loadLayer('shops', 'shops.geojson');
+// Маска за пределами территории Quarta
+const boundaryGeometry = boundary.features[0].geometry;
+const ring = boundaryGeometry.coordinates[0].slice().reverse();
+
+map.addSource('outside-mask', {
+  type: 'geojson',
+  data: {
+    type: 'Feature',
+    properties: {},
+    geometry: {
+      type: 'Polygon',
+      coordinates: [
+        [
+          [-180, -85.051129],
+          [180, -85.051129],
+          [180, 85.051129],
+          [-180, 85.051129],
+          [-180, -85.051129]
+        ],
+        ring
+      ]
+    }
+  }
+});
+
+map.addLayer({
+  id: 'outside-mask-layer',
+  type: 'fill',
+  source: 'outside-mask',
+  paint: {
+    'fill-color': '#080d19',
+    'fill-opacity': 1
+  }
+});
+      
+      map.addLayer({
+        id: 'buildings-fill',
+        type: 'fill',
+        source: 'buildings',
+        paint: {
+          'fill-color': '#800020',
+          'fill-opacity': 0.75
+        }
+      });
+
+      map.addLayer({
+        id: 'buildings-outline',
+        type: 'line',
+        source: 'buildings',
+        paint: {
+          'line-color': '#a8c2d2',
+          'line-width': 1
+        }
+      });
+
+      // Номера домов
+map.addLayer({
+  id: 'building-numbers',
+  type: 'symbol',
+  source: 'buildings',
+  minzoom: 15,
+  filter: ['has', 'addr:housenumber'],
+  layout: {
+    'text-field': ['to-string', ['get', 'addr:housenumber']],
+    'text-font': ['Blender Pro Book'],
+    'text-size': 12,
+    'text-anchor': 'center',
+    'text-allow-overlap': true
+  },
+  paint: {
+    'text-color': '#ffffff',
+    'text-halo-color': '#080d19',
+    'text-halo-width': 2
+  }
+});
+
+    // Мягкое неоновое свечение дорог
+map.addLayer({
+  id: 'roads-glow',
+  type: 'line',
+  source: 'roads',
+  paint: {
+    'line-color': '#00cfff',
+    'line-width': 7,
+    'line-opacity': 0.18,
+    'line-blur': 2
+  }
+});
+
+// 1. Магистрали — проспект Айтматова
+map.addLayer({
+  id: 'roads-primary',
+  type: 'line',
+  source: 'roads',
+  filter: ['==', ['get', 'highway'], 'primary'],
+  paint: {
+    'line-color': '#36dfff',
+    'line-width': 14,
+    'line-opacity': 1
+  }
+});
+
+// 2. Главные улицы
+map.addLayer({
+  id: 'roads-secondary',
+  type: 'line',
+  source: 'roads',
+  filter: ['in', ['get', 'highway'],
+    ['literal', ['secondary', 'tertiary']]],
+  paint: {
+    'line-color': '#27b9e8',
+    'line-width': 8,
+    'line-opacity': 1
+  }
+});
+
+// 3. Жилые улицы
+map.addLayer({
+  id: 'roads-residential',
+  type: 'line',
+  source: 'roads',
+  filter: ['==', ['get', 'highway'], 'residential'],
+  paint: {
+    'line-color': '#2387a8',
+    'line-width': 5,
+    'line-opacity': 1
+  }
+});
+
+// 4. Внутриквартальные проезды
+map.addLayer({
+  id: 'roads-service',
+  type: 'line',
+  source: 'roads',
+  filter: ['==', ['get', 'highway'], 'service'],
+  paint: {
+    'line-color': '#526e87',
+    'line-width': 2,
+    'line-opacity': 0.9
+  }
+});
+
+// 5. Пешеходные дорожки
+map.addLayer({
+  id: 'roads-footways',
+  type: 'line',
+  source: 'roads',
+  filter: ['any',
+  ['==', ['get', 'highway'], 'footway'],
+  ['==', ['get', 'highway'], 'cycleway']
+],
+  paint: {
+    'line-color': '#526e87',
+  'line-width': 8,
+    'line-opacity': 1
+  }
+});
+
+// Названия улиц
+map.addLayer({
+  id: 'road-labels',
+  type: 'symbol',
+  source: 'roads',
+  filter: ['has', 'name:ru'],
+  layout: {
+    'symbol-placement': 'line',
+    'symbol-spacing': 400,
+    'text-field': ['get', 'name:ru'],
+    'text-font': ['Blender Pro Book'],
+    'text-size': 15,
+    'text-keep-upright': true
+  },
+  paint: {
+    'text-color': '#b9eaff',
+    'text-halo-color': '#080d19',
+    'text-halo-width': 2
+  }
+});
+// Управление слоями карты
+
+document.getElementById('toggle-houses')
+  .addEventListener('change', function() {
+    map.setLayoutProperty(
+      'building-numbers',
+      'visibility',
+      this.checked ? 'visible' : 'none'
+    );
+  });
+
+document.getElementById('toggle-streets')
+  .addEventListener('change', function() {
+    map.setLayoutProperty(
+      'road-labels',
+      'visibility',
+      this.checked ? 'visible' : 'none'
+    );
+  });
+  document.getElementById('toggle-shops')
+  .addEventListener('change', function() {
+    map.setLayoutProperty(
+      'shops-points',
+      'visibility',
+      this.checked ? 'visible' : 'none'
+    );
+  });
+     // Неоновые иконки магазинов
+const shopImage = await map.loadImage('icons/shop.png');
+
+map.addImage('shop-icon', shopImage.data);
+
+map.addLayer({
+  id: 'shops-points',
+  type: 'symbol',
+  source: 'shops',
+  layout: {
+    'icon-image': 'shop-icon',
+    'icon-size': 0.035,
+    'icon-allow-overlap': true,
+    'icon-ignore-placement': true
+  }
+});
+
+            map.on('click', 'shops-points', (e) => {
+        const properties = e.features[0].properties || {};
+        const title = properties.name || 'Магазин';
+        const description = properties.shop || 'Магазин на карте';
+
+        new maplibregl.Popup()
+          .setLngLat(e.lngLat)
+          .setHTML(
+            '<div class="shop-title">' + title + '</div>' +
+            '<div class="shop-info">' + description + '</div>'
+          )
+          .addTo(map);
+      });
+
+      map.on('mouseenter', 'shops-points', () => {
+        map.getCanvas().style.cursor = 'pointer';
+      });
+
+      map.on('mouseleave', 'shops-points', () => {
+        map.getCanvas().style.cursor = '';
+      });
+
+      const coords = boundary.features[0].geometry.coordinates;
+      const bounds = new maplibregl.LngLatBounds();
+
+      function addCoords(ring) {
+        ring.forEach(coord => bounds.extend(coord));
+      }
+
+      if (boundary.features[0].geometry.type === 'Polygon') {
+        boundary.features[0].geometry.coordinates.forEach(addCoords);
+      } else if (boundary.features[0].geometry.type === 'MultiPolygon') {
+        boundary.features[0].geometry.coordinates.forEach(
+          polygon => polygon.forEach(addCoords)
+        );
+      }
+
+      map.fitBounds(bounds, {
+  padding: 20,
+  maxZoom: 19,
+  duration: 0
+});
+
+    } catch (error) {
+      console.error(error);
+      alert('Ошибка загрузки данных. Проверь GeoJSON и консоль браузера.');
+    }
+  });
+</script>
+
+</body>
+</html>
