@@ -148,6 +148,14 @@ left: auto !important;
     width: 60px;
     height: 60px;
 }
+#quarta-location {
+  top: 180px;
+  right: 15px !important;
+  left: auto !important;
+  width: 60px;
+  height: 60px;
+  z-index: 20;
+}
   .layers-panel {
     z-index: 10;
   }
@@ -228,6 +236,26 @@ left: auto !important;
   font-size: 13px;
   color: #ff3cf7;
 }
+#quarta-location {
+  position: absolute;
+  right: 340px;
+  top: 170px;
+  z-index: 5;
+  width: 48px;
+  height: 48px;
+  border: 2px solid #36dfff;
+  border-radius: 18px;
+  background: #0b1425ee;
+  box-shadow: 0 0 12px #00cfff88,
+              inset 0 0 12px #00cfff22;
+  cursor: pointer;
+  color: #43dcff;
+  font-size: 30px;
+}
+
+#quarta-location:hover {
+  background: #12304a;
+}
 .layers-panel {
   flex-wrap: wrap;
   justify-content: center;
@@ -282,6 +310,9 @@ left: auto !important;
   <div class="compass-needle">▲</div>
   <div class="compass-center">✦</div>
 </button>
+<button id="quarta-location" title="Моё местоположение">
+  <span>⌖</span>
+</button>
 <!-- Панель слоёв -->
 <div class="layers-panel">
   <div class="layers-title">⚙ СЛОИ КАРТЫ</div>
@@ -333,7 +364,72 @@ left: auto !important;
   }]
 }
   });
+// GPS — моё местоположение
+const locationButton = document.getElementById('quarta-location');
 
+locationButton.addEventListener('click', () => {
+  if (!navigator.geolocation) {
+    alert('Ваш браузер не поддерживает определение местоположения.');
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      const longitude = position.coords.longitude;
+      const latitude = position.coords.latitude;
+
+      const userLocation = {
+        type: 'Feature',
+        geometry: {
+          type: 'Point',
+          coordinates: [longitude, latitude]
+        },
+        properties: {}
+      };
+
+      if (map.getSource('user-location')) {
+        map.getSource('user-location').setData(userLocation);
+      } else {
+        map.addSource('user-location', {
+          type: 'geojson',
+          data: userLocation
+        });
+
+        map.addLayer({
+          id: 'user-location-point',
+          type: 'circle',
+          source: 'user-location',
+          paint: {
+            'circle-radius': 9,
+            'circle-color': '#168cff',
+            'circle-stroke-color': '#ffffff',
+            'circle-stroke-width': 3
+          }
+        });
+      }
+
+      map.flyTo({
+        center: [longitude, latitude],
+        zoom: 17,
+        duration: 1500
+      });
+    },
+    (error) => {
+      if (error.code === 1) {
+        alert('Разрешите доступ к местоположению в настройках браузера.');
+      } else if (error.code === 2) {
+        alert('Не удалось определить ваше местоположение.');
+      } else {
+        alert('Время ожидания определения местоположения истекло.');
+      }
+    },
+    {
+      enableHighAccuracy: true,
+      timeout: 15000,
+      maximumAge: 0
+    }
+  );
+});
 
   // Включаем вращение карты
 map.dragRotate.enable();
