@@ -445,17 +445,11 @@ function updateCompass() {
 map.on('rotate', updateCompass);
 
 compass.addEventListener('click', () => {
-  map.stop();
-
-  map.jumpTo({
-    bearing: 0,
-    pitch: 0
-  });
-
   map.easeTo({
     bearing: 0,
     pitch: 0,
-    duration: 700
+    duration: 1000,
+    easing: (t) => t * (2 - t)
   });
 });
 
