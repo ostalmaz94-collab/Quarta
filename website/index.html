@@ -138,17 +138,16 @@
     .gray { color: #aab8c8; }
 
    @media (max-width: 600px) {
-  #quarta-compass {
+ #quarta-compass {
     position: absolute;
     top: 110px;
-    left: 195px;
-    right: auto;
+ right: 15px !important;
+left: auto !important;
     bottom: auto;
     z-index: 20;
     width: 60px;
     height: 60px;
-  }
-
+}
   .layers-panel {
     z-index: 10;
   }
@@ -192,10 +191,10 @@
 #quarta-compass {
   position: absolute;
  right: 340px;
-  top: 124px;
+  top: 110px;
   z-index: 5;
-  width: 76px;
-  height: 76px;
+  width: 48px;
+  height: 48px;
   border: 2px solid #36dfff;
   border-radius: 18px;
   background: #0b1425ee;
@@ -207,13 +206,13 @@
 
 .compass-n {
   position: absolute;
-  top: 4px;
+  top: -13px;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 16px;
+  font-size: 13px;
   font-weight: bold;
   color: #ff3cf7;
-  text-shadow: 0 0 8px #ff3cf7;
+  text-shadow: 0 0 6px #ff3cf7;
 }
 
 .compass-needle {
@@ -223,7 +222,7 @@
 }
 
 .compass-center {
-  font-size: 12px;
+  font-size: 13px;
   color: #ff3cf7;
 }
 </style>
@@ -234,7 +233,7 @@
 <header>
   <div>
     <div class="logo">QUARTA</div>
-    <div class="slogan">Гид твоего квартала</div>
+    <div class="slogan">Карта твоего квартала. Тухфатулин Алмаз Рахимович.</div>
   </div>
 </header>
 
@@ -268,6 +267,15 @@
   Магазины
 </span>
 </label>
+
+<label>
+  <input type="checkbox" id="toggle-interesting-places" checked>
+  <span class="shop-layer-label">
+    <img src="icons/interesting-places.png" alt="">
+    Интересные места
+  </span>
+</label>
+
 </div>
 <script>
   const map = new maplibregl.Map({
@@ -288,7 +296,7 @@
 }
   });
 
-  map.addControl(new maplibregl.NavigationControl(), 'top-right');
+
   // Включаем вращение карты
 map.dragRotate.enable();
 map.touchZoomRotate.enableRotation();
@@ -330,8 +338,9 @@ updateCompass();
     try {
       const boundary = await loadLayer('boundary', 'boundary.geojson');
       await loadLayer('buildings', 'buildings.geojson');
-      await loadLayer('roads', 'roads.geojson');
+      await loadLayer('roads', 'new_roads.geojson');
       await loadLayer('shops', 'shops.geojson');
+      await loadLayer('interesting_places', 'interesting_places.geojson');
 // Маска за пределами территории Quarta
 const boundaryGeometry = boundary.features[0].geometry;
 const ring = boundaryGeometry.coordinates[0].slice().reverse();
@@ -491,15 +500,25 @@ map.addLayer({
 });
 
 // Названия улиц
+
 map.addLayer({
   id: 'road-labels',
   type: 'symbol',
   source: 'roads',
-  filter: ['has', 'name:ru'],
+  filter: ['any',
+    ['has', 'name:ru'],
+    ['has', 'name'],
+    ['has', 'name:ky']
+  ],
   layout: {
     'symbol-placement': 'line',
     'symbol-spacing': 400,
-    'text-field': ['get', 'name:ru'],
+    'text-field': [
+      'coalesce',
+      ['get', 'name:ru'],
+      ['get', 'name'],
+      ['get', 'name:ky']
+    ],
     'text-font': ['Blender Pro Book'],
     'text-size': 15,
     'text-keep-upright': true
@@ -510,6 +529,7 @@ map.addLayer({
     'text-halo-width': 2
   }
 });
+
 // Управление слоями карты
 
 document.getElementById('toggle-houses')
@@ -537,10 +557,16 @@ document.getElementById('toggle-streets')
       this.checked ? 'visible' : 'none'
     );
   });
-     // Неоновые иконки магазинов
+  document.getElementById('toggle-interesting-places').addEventListener('change', (e) => {
+  map.setLayoutProperty('interesting-places-points', 'visibility', e.target.checked ? 'visible' : 'none');
+});
+// Неоновые иконки магазинов
 const shopImage = await map.loadImage('icons/shop.png');
-
 map.addImage('shop-icon', shopImage.data);
+
+// Неоновая иконка интересных мест
+const interestingImage = await map.loadImage('icons/interesting-places.png');
+map.addImage('interesting-icon', interestingImage.data);
 
 map.addLayer({
   id: 'shops-points',
@@ -554,19 +580,63 @@ map.addLayer({
   }
 });
 
-            map.on('click', 'shops-points', (e) => {
-        const properties = e.features[0].properties || {};
-        const title = properties.name || 'Магазин';
-        const description = properties.shop || 'Магазин на карте';
+map.addLayer({
+  id: 'interesting-places-points',
+  type: 'symbol',
+  source: 'interesting_places',
+  layout: {
+    'icon-image': 'interesting-icon',
+    'icon-size': 0.035,
+    'icon-allow-overlap': true,
+    'icon-ignore-placement': true
+  }
+});
 
-        new maplibregl.Popup()
-          .setLngLat(e.lngLat)
-          .setHTML(
-            '<div class="shop-title">' + title + '</div>' +
-            '<div class="shop-info">' + description + '</div>'
-          )
-          .addTo(map);
-      });
+
+      
+map.on('click', 'shops-points', (e) => {
+  const properties = e.features[0].properties || {};
+
+  const title = properties.name || 'Магазин';
+
+  const popupContent = `
+    <div class="shop-title">${title}</div>
+    <div class="shop-info">
+      ${properties.description ? `<p>${properties.description}</p>` : ''}
+      ${properties.address ? `<p><b>Адрес:</b> ${properties.address}</p>` : ''}
+      ${properties.opening_hours ? `<p><b>Время работы:</b> ${properties.opening_hours}</p>` : ''}
+      ${properties.category ? `<p><b>Категория:</b> ${properties.category}</p>` : ''}
+      ${properties.phone ? `<p><b>Телефон:</b> ${properties.phone}</p>` : ''}
+      ${properties.payment ? `<p><b>Оплата:</b> ${properties.payment}</p>` : ''}
+      ${properties.additional_info ? `<p><b>Дополнительно:</b> ${properties.additional_info}</p>` : ''}
+    </div>
+  `;
+
+  new maplibregl.Popup()
+    .setLngLat(e.lngLat)
+    .setHTML(popupContent)
+    .addTo(map);
+});
+map.on('click', 'interesting-places-points', (e) => {
+  const properties = e.features[0].properties || {};
+  const title = properties.name || 'Интересное место';
+
+  const popupContent = `
+    <div class="shop-title">${title}</div>
+    <div class="shop-info">
+      ${properties.category ? `<p><b>Категория:</b> ${properties.category}</p>` : ''}
+      ${properties.description ? `<p>${properties.description}</p>` : ''}
+      ${properties.address ? `<p><b>Адрес:</b> ${properties.address}</p>` : ''}
+      ${properties.history ? `<p><b>История:</b> ${properties.history}</p>` : ''}
+      ${properties.additional_info ? `<p><b>Дополнительно:</b> ${properties.additional_info}</p>` : ''}
+    </div>
+  `;
+
+  new maplibregl.Popup()
+    .setLngLat(e.lngLat)
+    .setHTML(popupContent)
+    .addTo(map);
+});
 
       map.on('mouseenter', 'shops-points', () => {
         map.getCanvas().style.cursor = 'pointer';
@@ -575,7 +645,13 @@ map.addLayer({
       map.on('mouseleave', 'shops-points', () => {
         map.getCanvas().style.cursor = '';
       });
+map.on('mouseenter', 'interesting-places-points', () => {
+  map.getCanvas().style.cursor = 'pointer';
+});
 
+map.on('mouseleave', 'interesting-places-points', () => {
+  map.getCanvas().style.cursor = '';
+});
       const coords = boundary.features[0].geometry.coordinates;
       const bounds = new maplibregl.LngLatBounds();
 

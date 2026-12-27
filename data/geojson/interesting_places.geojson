@@ -1,0 +1,10 @@
+{
+"type": "FeatureCollection",
+"name": "interesting_places",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"features": [
+{"type":"Feature","properties":{"fid":1,"name":"Проход","category":"Проблемное место","description":"Постоянно курение студентов и мусор.","address":"Между 62 домом и Республиканским центром крови.","history":"Здесь пролегает проход со двора дома Сухомлинова 19 в сторону проспекта Ч. Айтматова.","additional_info":"Планируем установку камеры \"Безопасного города\" от ГУВД г. Бишкек."},"geometry":{"type":"Point","coordinates":[74.586856054570063,42.847008248142131]}},
+{"type":"Feature","properties":{"fid":2,"name":"Скользкая поверхность","category":"Проблемное место","description":"После выпадения осадков новая кладка становится крайне скользкой.","address":"Проспект Чынгыза Айтматова 305 между столовой \"Ложка\" и супермаркетом \"Globus\"","history":null,"additional_info":"Будьте осторожны."},"geometry":{"type":"Point","coordinates":[74.585768792253987,42.849052250908578]}},
+{"type":"Feature","properties":{"fid":3,"name":"Котлован","category":"К сведению","description":"Уже начали рыть котлован под новое здание.","address":"Улица Сухомлинова 17","history":"Раньше здесь стояли бараки.","additional_info":null},"geometry":{"type":"Point","coordinates":[74.588426441548719,42.846746156748445]}}
+]
+}
