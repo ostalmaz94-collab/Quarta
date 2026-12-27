@@ -153,18 +153,21 @@ left: auto !important;
   }
 }
 
-   .layers-panel {
-  position: absolute;
-  top: 105px;
-  left: 18px;
-  z-index: 5;
-  padding: 14px;
-  background: #0b1425ee;
-  border: 1px solid #24536c;
-  border-radius: 10px;
+ .layers-panel {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  z-index: 100;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 12px 10px;
+  background: #0b1425f5;
+  border-top: 1px solid #24536c;
   color: #eafaff;
-  font-size: 14px;
-  box-shadow: 0 0 15px #00cfff22;
+  box-shadow: 0 0 15px #00cfff33;
 }
 
 .layers-title {
@@ -224,6 +227,41 @@ left: auto !important;
 .compass-center {
   font-size: 13px;
   color: #ff3cf7;
+}
+.layers-panel {
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 8px;
+}
+
+.layers-panel > * {
+  flex-shrink: 0;
+}
+@media (max-width: 600px) {
+  .layers-panel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 8px;
+    padding: 12px 14px 16px;
+    justify-items: stretch;
+    align-items: center;
+  }
+
+  .layers-title {
+    grid-column: 1 / -1;
+    text-align: center;
+    font-size: 11px;
+    margin: 0;
+    letter-spacing: 2px;
+  }
+
+  .layers-panel label {
+    margin: 0;
+    justify-content: flex-start;
+    gap: 6px;
+    min-width: 0;
+    font-size: 14px;
+  }
 }
 </style>
 </head>
